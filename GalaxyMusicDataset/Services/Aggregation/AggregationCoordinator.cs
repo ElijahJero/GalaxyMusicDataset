@@ -10,10 +10,15 @@ public enum AggregationCommandKind
     Backfill,
     RetryFailedLookups,
     ReconcileRecent,
-    ReconcileFull
+    ReconcileFull,
+    ScanOrphans
 }
 
-public sealed record AggregationCommand(AggregationCommandKind Kind, int BackfillDays = 14);
+public sealed record AggregationCommand(
+    AggregationCommandKind Kind,
+    int BackfillDays = 14,
+    ScrobbleProvider? Provider = null,
+    int? MatchSeconds = null);
 
 public sealed class AggregationCoordinator
 {

@@ -76,6 +76,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ScrobbleIngestService>();
         services.AddScoped<ScrobbleReconcileService>();
         services.AddScoped<ScrobbleSyncService>();
+        services.AddSingleton<OrphanScanStore>();
+        services.AddSingleton<OrphanKeepStore>();
+        services.AddScoped<OrphanScrobbleService>();
         services.AddScoped<MusicBrainzLookupService>();
         services.AddScoped<TagService>();
         services.AddScoped<MetadataEnrichmentService>();

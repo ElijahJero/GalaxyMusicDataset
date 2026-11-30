@@ -245,6 +245,36 @@ Retry the search.
 
 ---
 
+## Orphan scrobbles (website Orphans)
+
+Compare the local warehouse to a scrobble provider and review listens that are missing remotely.
+
+### `GET /api/v1/orphans`
+
+Latest scan status plus a page of orphan review items (`take` default 20, `skip` default 0). Each item includes the orphan and a couple of local plays before/after for duplicate spotting.
+
+### `POST /api/v1/orphans/scan` (write)
+
+```json
+{ "provider": "Maloja", "matchSeconds": 2 }
+```
+
+`provider` is optional (defaults to the configured primary). Queues a background scan. Returns `202`, or `409` if a scan is already running.
+
+### `POST /api/v1/orphans/{id}/keep` (write)
+
+Keep the scrobble in the database and hide it from later scans.
+
+### `DELETE /api/v1/orphans/{id}` (write)
+
+Delete the scrobble row from the warehouse.
+
+### `POST /api/v1/orphans/keeps/clear` (write)
+
+Clear all kept marks so the next scan can list those scrobbles again.
+
+---
+
 ## Progress & jobs (website Progress)
 
 ### `GET /api/v1/status`

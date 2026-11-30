@@ -1,0 +1,200 @@
+@page
+@model OrphansModel
+@{
+    ViewData["Title"] = "Orphan scrobbles";
+    var scan = Model.Scan;
+}
+
+<h1 class="h3">Orphan scrobbles</h1>
+<p class="text-muted">
+    Compare the local warehouse to a scrobble provider and list every listen that is not present there.
+    For each orphan, nearby local plays are shown so you can spot duplicates. Keep leaves the row in the database
+    (and hides it from later scans); Delete removes it.
+</p>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.Notice))
+{
+    <div class="alert alert-info">@Model.Notice</div>
+}
+@if (!string.IsNullOrWhiteSpace(scan.Error))
+{
+    <div class="alert alert-warning">Last scan error: @scan.Error</div>
+}
+
+<form method="post" asp-page-handler="Scan" class="card card-body mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label" asp-for="Provider">Compare against</label>
+            <select class="form-select" asp-for="Provider">
+                @foreach (var p in Model.Providers)
+                {
+                    if (p.Configured)
+                    {
+                        <option value="@p.Provider">@p.Name</option>
+                    }
+                    else
+                    {
+                        <option value="@p.Provider" disabled="disabled">@p.Name (not configured)</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" asp-for="MatchSeconds">Match window (seconds)</label>
+            <input class="form-control" asp-for="MatchSeconds" type="number" min="0" />
+            <div class="form-text">Same track within this many seconds counts as found. Default matches Settings.</div>
+        </div>
+        <div class="col-md-5 d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" type="submit" disabled="@(scan.Running)">
+                @(scan.Running ? "Scan running…" : "Scan for orphans")
+            </button>
+        </div>
+    </div>
+</form>
+
+@if (Model.KeptCount > 0)
+{
+    <form method="post" asp-page-handler="ClearKeeps" class="mb-4"
+          onsubmit="return confirm('Clear @Model.KeptCount kept mark(s)? They will show up again on the next scan.');">
+        <button class="btn btn-outline-secondary btn-sm" type="submit">Clear @Model.KeptCount kept</button>
+    </form>
+}
+
+@if (scan.Running)
+{
+    <div class="alert alert-info">
+        <div class="fw-semibold">@scan.Message</div>
+        <div class="small">Checked @scan.LocalChecked · matched @scan.Matched · @scan.DaysScanned day(s). Refresh this page for progress.</div>
+    </div>
+}
+else if (scan.FinishedAt is not null)
+{
+    <div class="alert @(Model.TotalOrphans == 0 ? "alert-success" : "alert-secondary")">
+        <div class="fw-semibold">@(scan.Message ?? "Scan finished.")</div>
+        <div class="small">
+            Provider @(scan.ProviderName ?? scan.Provider?.ToString()) ·
+            match window @scan.MatchSeconds s ·
+            finished @scan.FinishedAt.Value.UtcDateTime.ToString("yyyy-MM-dd HH:mm") UTC
+            @if (scan.IncompleteDays > 0)
+            {
+                <text> · @scan.IncompleteDays incomplete remote day(s)</text>
+            }
+        </div>
+    </div>
+}
+
+@if (!scan.Running && Model.TotalOrphans == 0 && scan.FinishedAt is not null)
+{
+    <div class="alert alert-success">No orphan scrobbles to review@(Model.KeptCount > 0 ? $" ({Model.KeptCount} kept hidden)" : "").</div>
+}
+
+@if (Model.Items.Count > 0)
+{
+    <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-3">
+        <div class="text-muted">@Model.TotalOrphans orphan(s) · page @Model.P of @Model.TotalPages</div>
+        <div class="d-flex gap-2">
+            @if (Model.P > 1)
+            {
+                <a class="btn btn-sm btn-outline-secondary" asp-page="/Orphans" asp-route-P="@(Model.P - 1)">Previous</a>
+            }
+            @if (Model.P < Model.TotalPages)
+            {
+                <a class="btn btn-sm btn-outline-secondary" asp-page="/Orphans" asp-route-P="@(Model.P + 1)">Next</a>
+            }
+        </div>
+    </div>
+
+    @foreach (var item in Model.Items)
+    {
+        var orphan = item.Orphan;
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+                    <div>
+                        <div class="text-muted small">Missing from @(scan.ProviderName ?? "provider")</div>
+                        <div class="fs-5">@orphan.Artist — @orphan.Title</div>
+                        <div class="text-muted">
+                            @(orphan.Album ?? "no album") ·
+                            @orphan.PlayedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") UTC ·
+                            @orphan.Source ·
+                            <code>@orphan.UnixTimestamp</code>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 align-items-start">
+                        <form method="post" asp-page-handler="Keep">
+                            <input type="hidden" name="id" value="@orphan.Id" />
+                            <input type="hidden" name="p" value="@Model.P" />
+                            <button class="btn btn-sm btn-outline-success" type="submit">Keep</button>
+                        </form>
+                        <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Delete this scrobble from the database?');">
+                            <input type="hidden" name="id" value="@orphan.Id" />
+                            <input type="hidden" name="p" value="@Model.P" />
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="small text-muted mb-1">Local context (helps spot duplicates)</div>
+                <table class="table table-sm mb-0">
+                    <thead>
+                    <tr>
+                        <th style="width:7rem">When</th>
+                        <th>Play</th>
+                        <th style="width:6rem">Source</th>
+                        <th style="width:5rem"></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var row in item.Before)
+                    {
+                        var sameTrack = row.Fingerprint == orphan.Fingerprint;
+                        <tr class="@(sameTrack ? "table-warning" : "")">
+                            <td class="text-nowrap">@row.PlayedAt.UtcDateTime.ToString("HH:mm:ss")</td>
+                            <td>
+                                <span class="text-muted">before</span>
+                                @row.Artist — @row.Title
+                                @if (sameTrack)
+                                {
+                                    <span class="badge text-bg-warning">same track</span>
+                                }
+                            </td>
+                            <td>@row.Source</td>
+                            <td class="text-muted">−@(orphan.UnixTimestamp - row.UnixTimestamp)s</td>
+                        </tr>
+                    }
+                    <tr class="table-active">
+                        <td class="text-nowrap">@orphan.PlayedAt.UtcDateTime.ToString("HH:mm:ss")</td>
+                        <td>
+                            <strong>orphan</strong>
+                            @orphan.Artist — @orphan.Title
+                        </td>
+                        <td>@orphan.Source</td>
+                        <td></td>
+                    </tr>
+                    @foreach (var row in item.After)
+                    {
+                        var sameTrack = row.Fingerprint == orphan.Fingerprint;
+                        <tr class="@(sameTrack ? "table-warning" : "")">
+                            <td class="text-nowrap">@row.PlayedAt.UtcDateTime.ToString("HH:mm:ss")</td>
+                            <td>
+                                <span class="text-muted">after</span>
+                                @row.Artist — @row.Title
+                                @if (sameTrack)
+                                {
+                                    <span class="badge text-bg-warning">same track</span>
+                                }
+                            </td>
+                            <td>@row.Source</td>
+                            <td class="text-muted">+@(row.UnixTimestamp - orphan.UnixTimestamp)s</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
