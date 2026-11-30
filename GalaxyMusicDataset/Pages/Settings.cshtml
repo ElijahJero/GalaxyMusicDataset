@@ -15,8 +15,9 @@
 <form method="post" asp-page-handler="ReconcileFull" class="card card-body mb-4" onsubmit="return confirm('Re-fetch your full history from the primary scrobble source? Missing plays are added. Deletes only remove plays that came from that same source, so switching from Last.fm to Maloja will not wipe imported history.');">
     <h2 class="h5">Library check</h2>
     <p class="text-muted mb-3">Walks UTC days on the <strong>primary</strong> scrobble source (@Model.PrimarySourceName). Missing scrobbles are added. Deletes only affect plays originally ingested from that source, so a Maloja import of Last.fm history will not duplicate or erase existing warehouse rows.</p>
-    <div>
+    <div class="d-flex flex-wrap gap-2">
         <button class="btn btn-outline-danger" disabled="@(!Model.PrimaryConfigured)">Full history resync</button>
+        <a class="btn btn-outline-secondary" asp-page="/Orphans">Review orphan scrobbles</a>
     </div>
 </form>
 

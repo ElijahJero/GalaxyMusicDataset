@@ -367,6 +367,7 @@ GalaxyMusicDataset/App_Data/*
 *.db-wal
 user-settings.json
 api-keys.json
+orphan-keeps.json
 tools/essentia-client/galaxy.json
 tools/essentia-client/downloads/
 tools/essentia-client/models/

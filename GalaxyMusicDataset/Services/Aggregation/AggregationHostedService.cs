@@ -123,6 +123,14 @@ public sealed class AggregationHostedService(
                     case AggregationCommandKind.ReconcileFull:
                         await sync.ReconcileFullAsync(stoppingToken);
                         break;
+                    case AggregationCommandKind.ScanOrphans:
+                    {
+                        var orphans = scope.ServiceProvider.GetRequiredService<OrphanScrobbleService>();
+                        var provider = command.Provider
+                                       ?? options.CurrentValue.ResolvedPrimaryScrobbleSource;
+                        await orphans.ScanAsync(provider, command.MatchSeconds, stoppingToken);
+                        break;
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
