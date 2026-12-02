@@ -56,8 +56,13 @@ public sealed class EmailReportService(
             attachments);
     }
 
-    public async Task<ReportSendResult> SendAsync(ReportPeriod period, bool manual, CancellationToken cancellationToken)
+    public async Task<ReportSendResult> SendAsync(
+        ReportPeriod period,
+        bool manual,
+        CancellationToken cancellationToken,
+        DateTimeOffset? nowUtc = null)
     {
+        var at = nowUtc ?? DateTimeOffset.UtcNow;
         var current = options.CurrentValue;
         if (!current.IsConfigured)
         {
@@ -74,7 +79,7 @@ public sealed class EmailReportService(
             if (!rendered.Report.HasData)
             {
                 var skipped = $"No plays in {period.Label}; nothing to send.";
-                history.Add(new ReportHistoryEntry(period.Kind, period.Key, ReportSendStatus.Skipped, DateTimeOffset.UtcNow, manual, recipients, skipped));
+                history.Add(new ReportHistoryEntry(period.Kind, period.Key, ReportSendStatus.Skipped, at, manual, recipients, skipped));
                 return new ReportSendResult(ReportSendStatus.Skipped, skipped, period);
             }
 
@@ -82,7 +87,7 @@ public sealed class EmailReportService(
                 new OutgoingEmail(current.RecipientList, rendered.Subject, rendered.Html, rendered.Text, rendered.Attachments),
                 cancellationToken);
             var message = $"Sent \"{rendered.Subject}\" to {recipients}.";
-            history.Add(new ReportHistoryEntry(period.Kind, period.Key, ReportSendStatus.Sent, DateTimeOffset.UtcNow, manual, recipients, message));
+            history.Add(new ReportHistoryEntry(period.Kind, period.Key, ReportSendStatus.Sent, at, manual, recipients, message));
             logger.LogInformation("Email report {Kind} {Period} sent to {Recipients}", period.Kind, period.Key, recipients);
             return new ReportSendResult(ReportSendStatus.Sent, message, period);
         }
@@ -94,7 +99,7 @@ public sealed class EmailReportService(
         {
             logger.LogError(ex, "Email report {Kind} {Period} failed", period.Kind, period.Key);
             var message = $"Sending failed: {ex.Message}";
-            history.Add(new ReportHistoryEntry(period.Kind, period.Key, ReportSendStatus.Failed, DateTimeOffset.UtcNow, manual, recipients, message));
+            history.Add(new ReportHistoryEntry(period.Kind, period.Key, ReportSendStatus.Failed, at, manual, recipients, message));
             return new ReportSendResult(ReportSendStatus.Failed, message, period);
         }
     }

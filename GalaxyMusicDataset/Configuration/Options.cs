@@ -469,8 +469,15 @@ public sealed class EmailReportOptions
             ? []
             : Recipients
                 .Split([',', ';', '\n', '\r', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(IsPlausibleEmail)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+
+    private static bool IsPlausibleEmail(string value)
+    {
+        var at = value.IndexOf('@');
+        return at > 0 && at == value.LastIndexOf('@') && at < value.Length - 3 && value.IndexOf('.', at) > at + 1;
+    }
 
     public bool SmtpConfigured =>
         !string.IsNullOrWhiteSpace(Smtp.Host) && !string.IsNullOrWhiteSpace(Smtp.FromAddress);

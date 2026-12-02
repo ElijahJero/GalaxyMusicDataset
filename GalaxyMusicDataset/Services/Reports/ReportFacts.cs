@@ -66,7 +66,9 @@ public static class ReportFacts
         {
             badges.Add(new ReportBadge(
                 "Comfort Zone Resident",
-                $"Only {Pct(d.FreshPlaysPercent)} of your plays were songs you had never played before."));
+                d.FreshPlaysPercent < 0.5
+                    ? "Every play was a song you already knew. No surprises this time."
+                    : $"Only {Pct(d.FreshPlaysPercent)} of your plays were songs you had never played before."));
         }
 
         if ((hl.LongestRepeatRun?.Count ?? 0) >= 5 || (hl.DailyObsession?.Count ?? 0) >= 8)
@@ -152,7 +154,7 @@ public static class ReportFacts
         if (t.Plays >= 30 && t.CalendarDays > 0)
         {
             var minutes = t.CalendarDays * 1440.0 / t.Plays;
-            facts.Add($"That works out to a new track every {FormatMinutes(minutes)}, around the clock.");
+            facts.Add($"That works out to a play every {FormatMinutes(minutes)}, around the clock.");
         }
 
         if (t.CalendarDays > 0)

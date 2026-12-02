@@ -622,7 +622,11 @@ public static class ListeningReportRenderer
             rows.Add(("Single-day obsession", $"{obs.Title} by {obs.Artist}, {obs.Count} plays on {obs.Day.ToString("MMM d", Inv)}"));
         }
 
-        rows.Add(("One-time plays", $"{ReportFacts.Count(hl.OneOffTracks)} tracks heard just once"));
+        if (hl.OneOffTracks > 0)
+        {
+            rows.Add(("One-time plays", $"{ReportFacts.Count(hl.OneOffTracks)} tracks heard just once"));
+        }
+
         rows.Add(("Artist loyalty", $"Your top artist = {ReportFacts.Pct(hl.TopArtistSharePercent)} of plays; top 3 = {ReportFacts.Pct(hl.TopThreeArtistsSharePercent)}"));
 
         var html = new StringBuilder();
@@ -781,10 +785,11 @@ public static class ListeningReportRenderer
             return null;
         }
 
-        var from = r.Period.Range.From;
-        var to = r.Period.Range.To.AddSeconds(-1);
-        var tz = AnalyticsDisplay.TimeZone.Zone;
-        return $"{baseUrl.TrimEnd('/')}/Dashboard?range=custom&from={TimeRangeParser.IsoDate(from, tz)}&to={TimeRangeParser.IsoDate(to, tz)}";
+        var first = r.Period.Kind == ReportKind.Yearly
+            ? new DateOnly(r.Period.Year, 1, 1)
+            : new DateOnly(r.Period.Year, r.Period.Month, 1);
+        var last = (r.Period.Kind == ReportKind.Yearly ? first.AddYears(1) : first.AddMonths(1)).AddDays(-1);
+        return $"{baseUrl.TrimEnd('/')}/Dashboard?range=custom&from={first:yyyy-MM-dd}&to={last:yyyy-MM-dd}";
     }
 
     private static void Row(StringBuilder sb, string inner) =>

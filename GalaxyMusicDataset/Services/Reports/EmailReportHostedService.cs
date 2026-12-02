@@ -65,7 +65,7 @@ public sealed class EmailReportHostedService(
 
             await using var scope = scopes.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<EmailReportService>();
-            var result = await service.SendAsync(item.Period, manual: false, cancellationToken);
+            var result = await service.SendAsync(item.Period, manual: false, cancellationToken, utcNow);
             results.Add(result);
             logger.LogInformation("Scheduled {Kind} report {Period}: {Status}", item.Period.Kind, item.Period.Key, result.Status);
         }
