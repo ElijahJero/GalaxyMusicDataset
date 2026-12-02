@@ -281,6 +281,37 @@ public class RestApiTests
     };
 
     [Fact]
+    public async Task Reports_api_serves_status_report_json_and_html_and_guards_send()
+    {
+        var store = _factory.Services.GetRequiredService<ApiKeyStore>();
+        var read = Authenticated(store.Create("reports-read", true, false).Token);
+        var write = Authenticated(store.Create("reports-write", true, true).Token);
+
+        var anonymous = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/v1/reports/status")).StatusCode);
+
+        var status = await read.GetFromJsonAsync<JsonElement>("/api/v1/reports/status", Json);
+        Assert.False(status.GetProperty("enabled").GetBoolean());
+        Assert.False(status.GetProperty("configured").GetBoolean());
+
+        var years = await read.GetFromJsonAsync<JsonElement>("/api/v1/years", Json);
+        var year = years.GetProperty("years").EnumerateArray().Select(y => y.GetInt32()).Max();
+
+        var report = await read.GetFromJsonAsync<JsonElement>($"/api/v1/reports/yearly/{year}", Json);
+        Assert.True(report.GetProperty("totals").GetProperty("plays").GetInt32() > 0);
+        Assert.Equal("Yearly", report.GetProperty("period").GetProperty("kind").GetString());
+
+        var html = await read.GetStringAsync($"/api/v1/reports/yearly/{year}?format=html");
+        Assert.Contains("year in music", html);
+        var text = await read.GetStringAsync($"/api/v1/reports/yearly/{year}?format=text");
+        Assert.Contains("THE NUMBERS", text);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await read.GetAsync("/api/v1/reports/monthly/2024-13")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await read.PostAsync($"/api/v1/reports/yearly/{year}/send", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await write.PostAsync($"/api/v1/reports/yearly/{year}/send", null)).StatusCode);
+    }
+
+    [Fact]
     public async Task X_Api_Key_header_works()
     {
         var created = _factory.Services.GetRequiredService<ApiKeyStore>().Create("header-key", true, false);
