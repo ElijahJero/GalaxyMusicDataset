@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using GalaxyMusicDataset.Services.Reports;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +21,10 @@ var appData = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
 Directory.CreateDirectory(appData);
 builder.Configuration.AddJsonFile(
     Path.Combine(appData, "user-settings.json"),
+    optional: true,
+    reloadOnChange: true);
+builder.Configuration.AddJsonFile(
+    Path.Combine(appData, EmailReportSettingsStore.FileName),
     optional: true,
     reloadOnChange: true);
 

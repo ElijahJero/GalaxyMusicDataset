@@ -406,6 +406,81 @@ public sealed class AnalyticsOptions
     public string TimeZone { get; set; } = "America/New_York";
 }
 
+public enum SmtpSecurity
+{
+    /// <summary>Implicit TLS on port 465, otherwise STARTTLS when the server offers it.</summary>
+    Auto,
+    StartTls,
+    SslOnConnect,
+    None
+}
+
+public sealed class SmtpOptions
+{
+    public string? Host { get; set; }
+    public int Port { get; set; } = 587;
+    public string? Username { get; set; }
+    public string? Password { get; set; }
+    public SmtpSecurity Security { get; set; } = SmtpSecurity.Auto;
+    public string? FromAddress { get; set; }
+    public string FromName { get; set; } = "Galaxy Music Dataset";
+}
+
+/// <summary>Scheduled monthly and yearly listening-report emails.</summary>
+public sealed class EmailReportOptions
+{
+    public const string SectionName = "EmailReports";
+    public const int DefaultSendHour = 9;
+    public const int DefaultCatchUpDays = 7;
+
+    public bool Enabled { get; set; }
+    public bool Monthly { get; set; } = true;
+    public bool Yearly { get; set; } = true;
+
+    /// <summary>Attach the click-through Wrapped HTML to the yearly email.</summary>
+    public bool AttachWrapped { get; set; } = true;
+
+    /// <summary>Comma, semicolon, or newline separated list of addresses.</summary>
+    public string? Recipients { get; set; }
+
+    /// <summary>Hour of day (0-23, analytics time zone) when a report becomes due.</summary>
+    public int SendHour { get; set; } = DefaultSendHour;
+
+    /// <summary>
+    /// How many days after a report becomes due it may still be sent (for example if the app
+    /// was offline on the 1st, or SMTP was failing). After that the period is skipped.
+    /// </summary>
+    public int CatchUpDays { get; set; } = DefaultCatchUpDays;
+
+    /// <summary>Public origin of this site (for example <c>https://music.example.com</c>) used for links in the email.</summary>
+    public string? PublicBaseUrl { get; set; }
+
+    /// <summary>Name used in the greeting. Falls back to the scrobble username.</summary>
+    public string? ListenerName { get; set; }
+
+    public SmtpOptions Smtp { get; set; } = new();
+
+    public int ResolvedSendHour => Math.Clamp(SendHour, 0, 23);
+
+    public int ResolvedCatchUpDays => Math.Clamp(CatchUpDays, 1, 60);
+
+    public IReadOnlyList<string> RecipientList =>
+        string.IsNullOrWhiteSpace(Recipients)
+            ? []
+            : Recipients
+                .Split([',', ';', '\n', '\r', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+    public bool SmtpConfigured =>
+        !string.IsNullOrWhiteSpace(Smtp.Host) && !string.IsNullOrWhiteSpace(Smtp.FromAddress);
+
+    public bool IsConfigured => SmtpConfigured && RecipientList.Count > 0;
+
+    public string? ResolvedBaseUrl =>
+        string.IsNullOrWhiteSpace(PublicBaseUrl) ? null : MusicBrainzEndpoints.NormalizeBaseUrl(PublicBaseUrl, "");
+}
+
 public sealed class UiOptions
 {
     public const string SectionName = "Ui";

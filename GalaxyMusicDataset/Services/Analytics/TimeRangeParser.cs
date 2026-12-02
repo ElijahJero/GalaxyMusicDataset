@@ -51,6 +51,13 @@ public static class TimeRangeParser
         return new TimeRange(start, end, "custom");
     }
 
+    public static TimeRange ForCalendarMonth(int year, int month, TimeZoneInfo? timeZone = null)
+    {
+        var tz = timeZone ?? TimeZoneInfo.Utc;
+        var first = new DateOnly(year, month, 1);
+        return new TimeRange(StartOfDay(first, tz), StartOfDay(first.AddMonths(1), tz), "custom");
+    }
+
     public static TimeRange PreviousWindow(TimeRange range)
     {
         var length = range.To - range.From;
