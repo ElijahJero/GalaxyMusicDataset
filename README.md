@@ -44,6 +44,7 @@ Analytics pages (`/Dashboard`, tops, genres, discovery, patterns, deep cuts, ses
 - **Lookups** — fingerprint cache (one MusicBrainz search per unique song)
 - **Review** — accept/reject low-confidence MusicBrainz matches
 - **Orphans** — admin tool that compares the warehouse to a chosen scrobble provider, lists local plays missing from that provider (with nearby context for spotting duplicates), and lets you keep or delete each one
+- **Email** (`/EmailReports`) — monthly and yearly listening reports by email: a designed HTML recap (plus plain text) with totals, top artists/tracks/albums/genres, a day-by-day timeline, listening-habit charts, a listener-type badge set, streaks, longest session, repeat offenders, discoveries, scrobble milestones, vibe check from audio profiles, and a pile of fun facts. Preview in the browser, send on demand, and view send history ([setup](#email-reports))
 - **Settings** — primary scrobble source (Last.fm / Maloja / ListenBrainz / Libre.fm), enrichment keys, and **REST API keys** for mobile clients (written to `App_Data/user-settings.json` and `App_Data/api-keys.json`, gitignored)
 
 ## REST API
@@ -79,6 +80,32 @@ Development seeds 14 sample scrobbles when the database is empty (`Aggregation:S
 User secrets / env vars: `LastFm__ApiKey`, `LastFm__Username`, `Maloja__BaseUrl`, `ListenBrainz__Username`, `Aggregation__PrimaryScrobbleSource`, `Discogs__Token`, `TheAudioDb__ApiKey`, `MusicBrainz__BaseUrl`, `Vgmdb__BaseUrl`, `Auth__Username`, `Auth__Password`, `Analytics__TimeZone`.
 
 Get a Last.fm API key at https://www.last.fm/api/account/create. History export needs “Hide recent listening information” **off** on Last.fm.
+
+### Email reports
+
+The app can email you a recap on the 1st of every month (for the previous month) and a bigger year-in-music summary every January 1st (with the Wrapped page attached). Sending only needs an SMTP account; nothing leaves the server except that email.
+
+1. Open **Email** (sign in first), enter your SMTP host/port/credentials, a from address, and recipients, then tick **Send reports automatically** and save. Or set it with environment variables (below).
+2. Pick a month or year under **Preview or send now** to see exactly what will arrive, or send it immediately.
+3. Reports go out at the configured hour in the analytics time zone. If the server was offline then, a missed report is still sent for up to `CatchUpDays` days (default 7), and a failed send is retried every 30 minutes within that window. Each period is sent once, and a month with no plays is skipped.
+
+Settings saved from the page are stored in `App_Data/email-reports.json` (gitignored; the SMTP password is never shown again) and override environment variables. Send history is kept in `App_Data/email-report-history.json`.
+
+| Key | Purpose |
+| --- | --- |
+| `EmailReports:Enabled` | Turn scheduled sending on (default `false`). Preview and send-now work once SMTP and recipients are set, even when disabled. |
+| `EmailReports:Monthly` / `EmailReports:Yearly` | Which reports to schedule (both default `true`). |
+| `EmailReports:AttachWrapped` | Attach the standalone Wrapped HTML page to the yearly email (default `true`). |
+| `EmailReports:Recipients` | Comma, semicolon or space separated addresses. |
+| `EmailReports:SendHour` | Local hour 0-23 to send (default `9`). |
+| `EmailReports:CatchUpDays` | How long a missed report stays eligible (default `7`). |
+| `EmailReports:PublicBaseUrl` | Your site's public URL; adds dashboard/Wrapped links to the email. |
+| `EmailReports:ListenerName` | Name for the greeting. Defaults to your Last.fm or ListenBrainz username. |
+| `EmailReports:Smtp:Host` / `Port` / `Security` | SMTP server. `Security` is `Auto` (port 465 = SSL, otherwise STARTTLS when offered), `StartTls`, `SslOnConnect`, or `None`. |
+| `EmailReports:Smtp:Username` / `Password` | SMTP credentials (optional for open relays). |
+| `EmailReports:Smtp:FromAddress` / `FromName` | Sender shown in the inbox. |
+
+Env vars: `EmailReports__Enabled`, `EmailReports__Recipients`, `EmailReports__PublicBaseUrl`, `EmailReports__Smtp__Host`, `EmailReports__Smtp__Port`, `EmailReports__Smtp__Username`, `EmailReports__Smtp__Password`, `EmailReports__Smtp__FromAddress`.
 
 ### Switching scrobble services (e.g. Last.fm → Maloja)
 
