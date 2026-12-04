@@ -48,6 +48,7 @@ public sealed class ApiRootController(IWebHostEnvironment env) : ControllerBase
                 ["lookups"] = "/api/v1/lookups",
                 ["review"] = "/api/v1/review",
                 ["orphans"] = "/api/v1/orphans",
+                ["reports"] = "/api/v1/reports/{monthly|yearly}/{yyyy-MM|yyyy}",
                 ["status"] = "/api/v1/status",
                 ["jobs"] = "/api/v1/jobs/{sync|backfill|pause|resume|retry-lookups|seed|orphans-scan}",
                 ["settings"] = "/api/v1/settings",

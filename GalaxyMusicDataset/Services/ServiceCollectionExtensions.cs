@@ -1,3 +1,4 @@
+using GalaxyMusicDataset.Services.Reports;
 using GalaxyMusicDataset.Configuration;
 using GalaxyMusicDataset.Data;
 using GalaxyMusicDataset.Services.Aggregation;
@@ -38,6 +39,7 @@ public static class ServiceCollectionExtensions
         services.Configure<AnalyticsOptions>(configuration.GetSection(AnalyticsOptions.SectionName));
         services.Configure<UiOptions>(configuration.GetSection(UiOptions.SectionName));
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
+        services.Configure<EmailReportOptions>(configuration.GetSection(EmailReportOptions.SectionName));
         services.AddSingleton(sp =>
         {
             var zone = AppTimeZone.FromOptions(sp.GetRequiredService<IOptions<AnalyticsOptions>>().Value);
@@ -91,6 +93,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ApiKeyStore>();
         services.AddSingleton<LibrarySearchService>();
         services.AddHostedService<AggregationHostedService>();
+        services.AddSingleton<ReportHistoryStore>();
+        services.AddSingleton<EmailReportSettingsStore>();
+        services.AddSingleton<IReportEmailSender, MailKitReportEmailSender>();
+        services.AddScoped<EmailReportService>();
+        services.AddSingleton<EmailReportHostedService>();
+        services.AddHostedService(sp => sp.GetRequiredService<EmailReportHostedService>());
         return services;
     }
 }

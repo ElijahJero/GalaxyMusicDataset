@@ -1,0 +1,221 @@
+@page
+@using GalaxyMusicDataset.Services.Reports
+@model EmailReportsModel
+@{
+    ViewData["Title"] = "Email reports";
+    string Badge(ReportSendStatus status) => status switch
+    {
+        ReportSendStatus.Sent => "text-bg-success",
+        ReportSendStatus.Failed => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+}
+
+<h1 class="h3">Email reports</h1>
+<p class="text-muted">
+    Get a listening recap in your inbox on the 1st of every month, plus a bigger year-in-music summary every January.
+    Settings are stored in <code>App_Data/email-reports.json</code> (gitignored); the SMTP password is never shown after save.
+    Times use the analytics time zone (<strong>@Model.TimeZoneLabel</strong>).
+</p>
+
+@if (Model.Saved is not null)
+{
+    <div class="alert alert-success">@Model.Saved</div>
+}
+@if (Model.SendMessage is not null)
+{
+    <div class="alert @(Model.SendOk ? "alert-success" : "alert-warning")">@Model.SendMessage</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form method="post" class="card card-body" autocomplete="off">
+            <h2 class="h5">Schedule</h2>
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" asp-for="Input.Enabled" />
+                <label class="form-check-label" asp-for="Input.Enabled">Send reports automatically</label>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" asp-for="Input.Monthly" />
+                        <label class="form-check-label" asp-for="Input.Monthly">Monthly report</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" asp-for="Input.Yearly" />
+                        <label class="form-check-label" asp-for="Input.Yearly">Yearly summary</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" asp-for="Input.AttachWrapped" />
+                        <label class="form-check-label" asp-for="Input.AttachWrapped">Attach the Wrapped page to the yearly email</label>
+                    </div>
+                </div>
+                <div class="col-sm-3">
+                    <label class="form-label" asp-for="Input.SendHour">Send hour (0-23)</label>
+                    <input class="form-control" type="number" min="0" max="23" asp-for="Input.SendHour" />
+                </div>
+                <div class="col-sm-3">
+                    <label class="form-label" asp-for="Input.CatchUpDays">Catch-up days</label>
+                    <input class="form-control" type="number" min="1" max="60" asp-for="Input.CatchUpDays" />
+                </div>
+                <div class="form-text">If the server was offline at send time, a missed report is still sent for this many days.</div>
+            </div>
+
+            <h2 class="h5">Recipients and links</h2>
+            <div class="row g-3 mb-3">
+                <div class="col-12">
+                    <label class="form-label" asp-for="Input.Recipients">Recipients</label>
+                    <input class="form-control" asp-for="Input.Recipients" placeholder="you@example.com, friend@example.com" />
+                    <div class="form-text">Separate addresses with commas, semicolons, or spaces.</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Input.ListenerName">Name used in the greeting</label>
+                    <input class="form-control" asp-for="Input.ListenerName" placeholder="Defaults to your Last.fm username" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Input.PublicBaseUrl">Public site URL</label>
+                    <input class="form-control" asp-for="Input.PublicBaseUrl" placeholder="https://music.example.com" />
+                    <div class="form-text">Used for the dashboard and Wrapped links in the email.</div>
+                </div>
+            </div>
+
+            <h2 class="h5">SMTP server</h2>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Input.SmtpHost">Host</label>
+                    <input class="form-control" asp-for="Input.SmtpHost" placeholder="smtp.example.com" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" asp-for="Input.SmtpPort">Port</label>
+                    <input class="form-control" type="number" asp-for="Input.SmtpPort" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" asp-for="Input.SmtpSecurity">Security</label>
+                    <select class="form-select" asp-for="Input.SmtpSecurity">
+                        <option value="Auto">Auto (465 = SSL, else STARTTLS)</option>
+                        <option value="StartTls">STARTTLS</option>
+                        <option value="SslOnConnect">SSL on connect</option>
+                        <option value="None">None</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Input.SmtpUsername">Username</label>
+                    <input class="form-control" asp-for="Input.SmtpUsername" autocomplete="off" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Input.SmtpPassword">Password</label>
+                    <input class="form-control" type="password" asp-for="Input.SmtpPassword" autocomplete="new-password"
+                           placeholder="@(Model.PasswordSaved ? "Saved - leave blank to keep" : "")" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Input.FromAddress">From address</label>
+                    <input class="form-control" asp-for="Input.FromAddress" placeholder="reports@example.com" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Input.FromName">From name</label>
+                    <input class="form-control" asp-for="Input.FromName" />
+                </div>
+            </div>
+            <div>
+                <button class="btn btn-primary" type="submit">Save</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-body mb-4">
+            <h2 class="h5">Status</h2>
+            <ul class="list-unstyled mb-0 small">
+                <li>SMTP and recipients: @(Model.IsConfigured ? "configured" : "not configured yet")</li>
+                <li>Next monthly: @(Model.NextMonthly is { } nm ? Model.Stamp(nm) : "off")</li>
+                <li>Next yearly: @(Model.NextYearly is { } ny ? Model.Stamp(ny) : "off")</li>
+            </ul>
+        </div>
+
+        <div class="card card-body mb-4">
+            <h2 class="h5">Preview or send now</h2>
+            <p class="text-muted small">Preview renders the email in your browser. Send now emails the same report to the recipients above.</p>
+            <form method="post" asp-page-handler="Send" class="vstack gap-2" id="report-send-form">
+                <div class="row g-2">
+                    <div class="col-5">
+                        <select class="form-select" asp-for="SendKind" id="report-kind">
+                            <option value="monthly">Monthly</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+                    </div>
+                    <div class="col-7">
+                        <select class="form-select" asp-for="SendPeriod" id="report-period"
+                                data-months="@string.Join(',', Model.Months.Select(m => m.Key))"
+                                data-years="@string.Join(',', Model.Years.Select(y => y.Key))"
+                                data-latest-month="@Model.LatestMonth.Key"
+                                data-latest-year="@Model.LatestYear.Key"></select>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-secondary" id="report-preview" target="_blank" rel="noopener" href="#">Preview HTML</a>
+                    <a class="btn btn-outline-secondary" id="report-preview-text" target="_blank" rel="noopener" href="#">Preview text</a>
+                    <button class="btn btn-outline-primary" type="submit" disabled="@(!Model.IsConfigured)">Send now</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card card-body">
+            <h2 class="h5">Recent sends</h2>
+            @if (Model.History.Count == 0)
+            {
+                <p class="text-muted small mb-0">Nothing sent yet.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled small mb-0">
+                    @foreach (var entry in Model.History)
+                    {
+                        <li class="mb-2">
+                            <span class="badge @Badge(entry.Status)">@entry.Status</span>
+                            <strong>@entry.Kind @entry.PeriodKey</strong>
+                            @if (entry.Manual)
+                            {
+                                <span class="text-muted">(manual)</span>
+                            }
+                            <div class="text-muted">@Model.Stamp(entry.AtUtc) - @entry.Message</div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var kind = document.getElementById('report-kind');
+            var period = document.getElementById('report-period');
+            var html = document.getElementById('report-preview');
+            var text = document.getElementById('report-preview-text');
+            function options() {
+                var yearly = kind.value === 'yearly';
+                var list = (yearly ? period.dataset.years : period.dataset.months).split(',').filter(Boolean);
+                var latest = yearly ? period.dataset.latestYear : period.dataset.latestMonth;
+                if (list.indexOf(latest) < 0) { list.unshift(latest); }
+                var previous = period.value;
+                period.innerHTML = '';
+                list.forEach(function (key) {
+                    var o = document.createElement('option');
+                    o.value = key; o.textContent = key;
+                    period.appendChild(o);
+                });
+                period.value = list.indexOf(previous) >= 0 ? previous : latest;
+                links();
+            }
+            function links() {
+                var q = '?handler=Preview&kind=' + encodeURIComponent(kind.value) + '&period=' + encodeURIComponent(period.value);
+                html.href = q;
+                text.href = q + '&format=text';
+            }
+            kind.addEventListener('change', options);
+            period.addEventListener('change', links);
+            options();
+        })();
+    </script>
+}

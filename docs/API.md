@@ -367,6 +367,24 @@ Revokes the key (`204`). Admin UI on Settings does the same.
 
 ---
 
+## Email reports (website Email)
+
+Monthly and yearly listening recaps that can also be emailed on a schedule. `kind` is `monthly` (period `yyyy-MM`) or `yearly` (period `yyyy`). Periods are calendar months/years in the analytics time zone.
+
+### `GET /api/v1/reports/status`
+
+Whether scheduled reports are enabled and fully configured (SMTP host, from address, recipients), the next monthly and yearly send times, and the most recent send attempts.
+
+### `GET /api/v1/reports/{kind}/{period}`
+
+The full report as JSON: totals, comparison with the previous period, top artists/tracks/albums/genres, timeline, habits (hour of day, weekday), highlights (busiest day, longest streak, longest session, repeat runs), discovery, milestones, per-month rows (yearly), audio averages, badges, and fun facts. Add `?format=html` for the email as HTML or `?format=text` for the plain-text version. Returns `400` for an unknown kind or period.
+
+### `POST /api/v1/reports/{kind}/{period}/send` (write)
+
+Sends that report now to the configured recipients (yearly reports attach the Wrapped page when enabled). Returns `400` when email is not configured and `502` when the SMTP server rejects the send. A period with no plays is not sent (`status` is `Skipped`).
+
+---
+
 ## Example
 
 ```bash

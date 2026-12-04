@@ -27,6 +27,14 @@ services:
       Auth__Username: ${AUTH_USERNAME:-admin}
       Auth__Password: ${AUTH_PASSWORD:-}
       Analytics__TimeZone: ${ANALYTICS_TIMEZONE:-America/New_York}
+      EmailReports__Enabled: ${EMAIL_REPORTS_ENABLED:-false}
+      EmailReports__Recipients: ${EMAIL_REPORTS_RECIPIENTS:-}
+      EmailReports__PublicBaseUrl: ${EMAIL_REPORTS_PUBLIC_URL:-}
+      EmailReports__Smtp__Host: ${SMTP_HOST:-}
+      EmailReports__Smtp__Port: ${SMTP_PORT:-587}
+      EmailReports__Smtp__Username: ${SMTP_USERNAME:-}
+      EmailReports__Smtp__Password: ${SMTP_PASSWORD:-}
+      EmailReports__Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-}
       TZ: ${TZ:-America/New_York}
     restart: unless-stopped
 
